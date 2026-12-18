@@ -166,7 +166,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
  <div class="top">
   <h1>Claudius y la Cumbre</h1>
   <span id="reloj">jueves 18/12 · 12:29</span>
-  <div class="ctl"><button id="play" aria-label="Play">▶</button><button class="sec" id="v1">1×</button><button class="sec" id="v2">2×</button><button class="sec" id="v4">4×</button><button class="sec" id="rei" aria-label="De nuevo">↺</button><button class="sec" id="son" aria-label="Sonido">🔊</button></div>
+  <div class="ctl"><button id="play" aria-label="Play">▶</button><button class="sec" id="v1">1×</button><button class="sec" id="v2">2×</button><button class="sec" id="v4">4×</button><button class="sec" id="rei" aria-label="De nuevo">↺</button><button class="sec" id="son" aria-label="Sonido">🔊</button><button class="sec on" id="vozb" aria-label="Voz de Claudius">🗣️</button></div>
   <input type="range" id="barra" min="0" value="0" aria-label="Línea de tiempo">
  </div>
  <div class="feed"><div class="fc" id="fa"></div><div class="fc" id="fb"></div></div>
@@ -346,7 +346,13 @@ function humor(){ const h=humorAct(); clases(h);
  $("#pac").style.width=Math.max(4,100-estres*12)+"%"; }
 // 18.12.2026 (Martín): ningún globo dura menos de lo que se tarda en leerlo (en tiempo real, aunque vaya a 4×)
 let globoHasta=0,colaG=[];
-function mostrar(t){ ultimoPensar=Date.now(); globoHasta=Date.now()+Math.max(3000,75*t.length+1300); const g=$("#globo");g.textContent=t;g.style.animation="none";void g.offsetWidth;g.style.animation="" }
+// 18.12.2026 (Martín): que Claudius hable — la voz del navegador lee cada globo; el globo dura hasta que termina de hablar
+let voz=true,vozEs=null;
+function elegirVoz(){ try{const vs=speechSynthesis.getVoices();vozEs=vs.find(v=>/es[-_]AR/i.test(v.lang))||vs.find(v=>/es[-_](419|MX|US)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}catch(e){} }
+try{elegirVoz();speechSynthesis.onvoiceschanged=elegirVoz}catch(e){}
+function hablar(t){ if(!voz||!("speechSynthesis" in window))return false; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/[«»"]/g,"")); if(vozEs)u.voice=vozEs; u.lang=vozEs?vozEs.lang:"es-AR"; u.rate=1.05; u.pitch=.75;
+ const minimo=Date.now()+Math.max(3000,75*t.length+1300); u.onend=u.onerror=()=>{globoHasta=Math.max(minimo,Math.min(globoHasta,Date.now()+900))}; speechSynthesis.speak(u); return true }catch(e){return false} }
+function mostrar(t){ ultimoPensar=Date.now(); globoHasta=Date.now()+Math.max(3000,75*t.length+1300); if(hablar(t))globoHasta=Date.now()+Math.max(4000,110*t.length+2500); const g=$("#globo");g.textContent=t;g.style.animation="none";void g.offsetWidth;g.style.animation="" }
 function pensar(t,importa=true){ if(Date.now()<globoHasta){ if(importa){colaG.push(t);colaG=colaG.slice(-3)} return } mostrar(t) }
 setInterval(()=>{ if(colaG.length&&Date.now()>=globoHasta)mostrar(colaG.shift()) },250);
 function cronica(t,x){const b=document.createElement("div");b.className="m in";b.innerHTML=esc(x)+`<span class="h">${hora(t)}</span>`;$("#cron").appendChild(b);$("#cron").scrollTop=1e9}
@@ -455,7 +461,7 @@ function paso(){ if(i>=D.length){parar();pensar("Cumbre organizada. Me voy a las
  i++;
  if(i<D.length&&D[i][2]&&!D[i-1][2])escribe(D[i][1]);
  const sig=i<D.length?D[i][0]-t:0;
- let ms=Math.min(1600,Math.max(240,sig*35))+(gap>1500?800:0)+(PI[t]?1000:0)+(VUELA[t]?1400:0);
+ let ms=(D[i]&&D[i][2])?Math.max(350,Math.min(1200,sig*30)):(Math.min(4200,Math.max(1600,sig*90))+(gap>1500?1600:0)+(PI[t]?1800:0)+(VUELA[t]?2400:0));
  tim=setTimeout(paso,ms/vel) }
 async function intro(){ pensar("Bueno… a organizar la Cumbre. Un asadito.");hacer("estira",1400);await espera(1800);
  if(!jugando)return; pensar("Primero, un cafecito");cafe();await espera(4600);
@@ -464,7 +470,7 @@ async function intro(){ pensar("Bueno… a organizar la Cumbre. Un asadito.");ha
  ACC.delete("pizarra");ir_a(470);await espera(900);
  if(!jugando)return; pensar("Mandamos las invitaciones. Todo bajo control.");hacer("salta",1200);await espera(1300) }
 async function jugar(){ if(jugando)return; if(i>=D.length)limpiar(); jugando=true;$("#play").textContent="⏸"; if(i===0){await intro(); if(!jugando)return} paso() }
-function parar(){ jugando=false;clearTimeout(tim);$("#play").textContent="▶" }
+function parar(){ jugando=false;try{speechSynthesis.cancel()}catch(e){};clearTimeout(tim);$("#play").textContent="▶" }
 function limpiar(){ parar();$("#fa").innerHTML="";$("#fb").innerHTML="";colaG=[];globoHasta=0;dichos.clear();sobreLibres=[...SOBRE];ACC.clear();cola=[];pizOcupado=false;Object.keys(PIZ).forEach(k=>delete PIZ[k]);etiquetas();X=470;$("#pj").style.transform="translate(470px,384px)";i=0;estres=0;fijo=null;$("#cron").innerHTML="";Object.values(P).forEach(c=>{c.box.innerHTML="";c.n=0;c.cnt.textContent="0"});pensar("Qué lindo día para organizar un asado");humor();$("#barra").value=0;$("#stats").textContent="0 mensajes" }
 function ir(k){ limpiar();for(let j=Math.max(0,k-12);j<k;j++){pintar(j,false)} for(let j=0;j<k;j++){estres=D[j][2]?Math.max(0,estres-.35):Math.min(8,estres+1.2);if(PI[D[j][0]])cronica(D[j][0],PI[D[j][0]][2])}
  const val={};for(let j=0;j<k;j++){const b=BOARD[D[j][0]];if(b)b.forEach(([o,r,tx])=>{if(o==="w")val[r]=tx;if(o==="b")delete val[r]})}
@@ -473,6 +479,7 @@ function ir(k){ limpiar();for(let j=Math.max(0,k-12);j<k;j++){pintar(j,false)} f
  i=k;Object.values(P).forEach(c=>c.cnt.textContent=c.n);if(k){const t=D[k-1][0];$("#reloj").textContent=dia(t)+" · "+hora(t)}$("#barra").value=k;humor();$("#stats").textContent=k+" mensajes" }
 $("#play").onclick=()=>jugando?parar():jugar();
 $("#rei").onclick=()=>{limpiar();jugar()};
+$("#vozb").onclick=()=>{voz=!voz;$("#vozb").classList.toggle("on",voz);if(!voz)try{speechSynthesis.cancel()}catch(e){}};
 $("#son").onclick=()=>{son=!son;$("#son").textContent=son?"🔊":"🔇"};
 [[1,"#v1"],[2,"#v2"],[4,"#v4"]].forEach(([v,s])=>$(s).onclick=()=>{vel=v;["#v1","#v2","#v4"].forEach(z=>$(z).classList.toggle("on",z===s))});
 $("#v1").classList.add("on");
