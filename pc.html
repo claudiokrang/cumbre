@@ -145,6 +145,20 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
  .cen{order:-1;grid-template-rows:auto 240px auto 180px}.p{flex:none;height:240px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 19.12.2026 show de cumbia de Claudius (travesaño) */
+#showC{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000;opacity:0;transition:opacity .9s;overflow:hidden}
+#showC.negro{opacity:1}
+#showC #dood{position:relative;z-index:2;height:74vh;width:auto;max-width:96vw;opacity:0;transition:opacity .35s}
+#showC.prendido #dood{opacity:1}
+#showC .foco{position:absolute;inset:0;background:radial-gradient(ellipse 36% 55% at 50% 52%,rgba(255,240,190,.42),transparent 70%);opacity:0;transition:opacity .3s}
+#showC .luces{position:absolute;inset:-20%;opacity:0;background:conic-gradient(from 0deg at 50% 50%,rgba(255,60,140,.45),rgba(60,200,255,.4),rgba(255,220,60,.45),rgba(120,255,120,.4),rgba(255,60,140,.45));filter:blur(40px);transition:opacity .3s}
+#showC.prendido .foco,#showC.prendido .luces{opacity:1}
+#showC.prendido .luces{animation:girarLuces 3s linear infinite}
+@keyframes girarLuces{to{transform:rotate(360deg)}}
+#showC .letra{position:absolute;left:0;right:0;bottom:6vh;z-index:3;text-align:center;font:800 clamp(24px,5vw,54px)/1.15 Cinzel,Georgia,serif;color:#e8bf4f;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.95);padding:0 16px}
+#showC .letra.pop{animation:pop .35s cubic-bezier(.2,1.7,.4,1)}
+@media (prefers-reduced-motion:reduce){#showC.prendido .luces{animation:none}}
 </style>
 </head><body><div class="app">
  <div class="top">
@@ -437,6 +451,27 @@ function pintar(k,anim=true){ const [t,p,d,x,m]=D[k],c=P[p]; if(!c)return;
  c.box.appendChild(b);c.box.scrollTop=c.box.scrollHeight;c.n++;c.cnt.textContent=c.n;
  if(anim){c.el.classList.add("flash");setTimeout(()=>c.el.classList.remove("flash"),450)} }
 function escribe(p){ const c=P[p];if(!c||c.box.querySelector(".tip"))return;const t=document.createElement("div");t.className="tip";t.innerHTML="<i>•</i><i>•</i><i>•</i>";c.box.appendChild(t);c.box.scrollTop=c.box.scrollHeight }
+
+/* 19.12.2026 (Martín): en lo del travesaño se corta todo, se apagan las luces y Claudius canta y baila una cumbia */
+const SHOW_T=1797637926, SHOW_MS=32000, LETRA=["¿Qué te pasó, Carlitos?","Antes te gustaban las pibitas","y ahora te gustan los trabucos","¿Cómo te gusta el trabuco?","¡Dieciocho por cuatro siempre!"];
+let showHecho=false;
+const dormir=ms=>new Promise(r=>setTimeout(r,ms));
+async function showCumbia(){
+ const sv=$("#dood"), padre=sv.parentNode, sig=sv.nextSibling, vb=sv.getAttribute("viewBox");
+ const o=document.createElement("div");o.id="showC";o.innerHTML='<div class="luces"></div><div class="foco"></div><div class="letra"></div>';document.body.appendChild(o);
+ await dormir(60); o.classList.add("negro"); await dormir(1400);
+ o.insertBefore(sv,o.querySelector(".letra")); sv.setAttribute("viewBox",(X-150)+" 95 300 310"); ACC.add("baila"); clases("feliz");
+ await dormir(500); o.classList.add("prendido");
+ if(voz){ try{ aud.pause(); aud.onended=aud.onerror=null; aud.src="cumbre-audio/cumbia_carlitos.mp3"; aud.volume=1; aud.play().catch(()=>{}) }catch(e){} }
+ const L=o.querySelector(".letra"), paso_=SHOW_MS/(LETRA.length+1);
+ await dormir(paso_*.6);
+ for(let k=0;k<LETRA.length&&jugando;k++){ L.textContent=LETRA[k]; L.classList.remove("pop"); void L.offsetWidth; L.classList.add("pop"); await dormir(paso_) }
+ if(jugando) await dormir(paso_*.4);
+ try{ for(let v=10;v>=0;v--){ aud.volume=v/10; await dormir(120) } aud.pause(); aud.volume=1 }catch(e){}
+ L.textContent=""; o.classList.remove("prendido"); await dormir(900);
+ ACC.delete("baila"); sv.setAttribute("viewBox",vb); padre.insertBefore(sv,sig); clases(humorAct());
+ o.classList.remove("negro"); await dormir(950); o.remove(); globoHasta=0 }
+
 function paso(){ if(i>=D.length){parar();pensar("Cumbre organizada. Me voy a las termas");ACC.add("baila");clases("feliz");setTimeout(()=>{ACC.delete("baila");clases("feliz")},5000);return}
  const [t,p,d,,m]=D[i]; ultimoQuien=p; const gap=i?t-D[i-1][0]:0;
  if(gap>1500){const s=document.createElement("div");s.className="salto";s.textContent=(gap>=3600?Math.round(gap/360)/10+" horas después…":Math.round(gap/60)+" minutos después…");document.body.appendChild(s);setTimeout(()=>s.remove(),1000/Math.min(vel,2));estres=Math.max(0,estres-Math.min(6,gap/600))}
@@ -471,6 +506,7 @@ function paso(){ if(i>=D.length){parar();pensar("Cumbre organizada. Me voy a las
  if(i<D.length&&D[i][2]&&!D[i-1][2])escribe(D[i][1]);
  const sig=i<D.length?D[i][0]-t:0;
  let ms=(Math.min(3600,Math.max(700,sig*80))+(gap>1500?1600:0)+(PI[t]?1800:0)+(VUELA[t]?2400:0));
+ if(t===SHOW_T&&!showHecho){showHecho=true;tim=setTimeout(()=>showCumbia().then(()=>{if(jugando)tim=setTimeout(paso,600)}),3800);return}
  tim=setTimeout(paso,ms/vel) }
 async function intro(){ pensar("Bueno… a organizar la Cumbre. Un asadito.");hacer("estira",1400);await espera(1800);
  if(!jugando)return; pensar("Primero, un cafecito");cafe();await espera(4600);
@@ -480,7 +516,7 @@ async function intro(){ pensar("Bueno… a organizar la Cumbre. Un asadito.");ha
  if(!jugando)return; pensar("Mandamos las invitaciones. Todo bajo control.");hacer("salta",1200);await espera(1300) }
 async function jugar(){ if(jugando)return; if(i>=D.length)limpiar(); jugando=true;$("#play").textContent="⏸ Pausa"; if(i===0){await intro(); if(!jugando)return} paso() }
 function parar(){ jugando=false;try{speechSynthesis.cancel();aud.pause()}catch(e){};clearTimeout(tim);$("#play").textContent="▶ Play" }
-function limpiar(){ parar();colaG=[];globoHasta=0;dichos.clear();sobreLibres=[...SOBRE];ACC.clear();cola=[];pizOcupado=false;Object.keys(PIZ).forEach(k=>delete PIZ[k]);etiquetas();X=470;$("#pj").style.transform="translate(470px,384px)";i=0;estres=0;fijo=null;$("#cron").innerHTML="";Object.values(P).forEach(c=>{c.box.innerHTML="";c.n=0;c.cnt.textContent="0"});pensar("Qué lindo día para organizar un asado");humor();$("#barra").value=0;$("#stats").textContent="0 mensajes" }
+function limpiar(){ parar();showHecho=false;colaG=[];globoHasta=0;dichos.clear();sobreLibres=[...SOBRE];ACC.clear();cola=[];pizOcupado=false;Object.keys(PIZ).forEach(k=>delete PIZ[k]);etiquetas();X=470;$("#pj").style.transform="translate(470px,384px)";i=0;estres=0;fijo=null;$("#cron").innerHTML="";Object.values(P).forEach(c=>{c.box.innerHTML="";c.n=0;c.cnt.textContent="0"});pensar("Qué lindo día para organizar un asado");humor();$("#barra").value=0;$("#stats").textContent="0 mensajes" }
 function ir(k){ limpiar();for(let j=0;j<k;j++){pintar(j,false);estres=D[j][2]?Math.max(0,estres-.35):Math.min(8,estres+1.2);if(PI[D[j][0]])cronica(D[j][0],PI[D[j][0]][2])}
  const val={};for(let j=0;j<k;j++){const b=BOARD[D[j][0]];if(b)b.forEach(([o,r,tx])=>{if(o==="w")val[r]=tx;if(o==="b")delete val[r]})}
  ITEMS.forEach((n,r)=>{if(!(r in val))val[r]="¿?"});
